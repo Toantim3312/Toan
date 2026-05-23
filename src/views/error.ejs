@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lỗi</title>
+  <link rel="stylesheet" href="/stylesheets/style.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Đã xảy ra lỗi</h1>
+    <p class="error"><%= typeof message !== 'undefined' ? message : 'Lỗi không xác định' %></p>
+    <p class="error-links">
+      <a href="/">Trang chủ</a>
+      <span> · </span>
+      <a href="/login">Đăng nhập</a>
+      <span> · </span>
+      <a href="/register">Đăng ký</a>
+    </p>
+  </main>
+</body>
+</html>

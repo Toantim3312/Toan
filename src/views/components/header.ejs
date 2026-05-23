@@ -1,0 +1,14 @@
+<header class="header">
+  <nav>
+    <a href="/">Trang chủ</a>
+    <% if (typeof user !== 'undefined' && user) { %>
+      <a href="/water">Theo dõi nước</a>
+      <span>Xin chào, <%= user.username %></span>
+      <form action="/logout" method="post" style="display:inline;">
+        <button type="submit">Đăng xuất</button>
+      </form>
+    <% } else { %>
+      <a href="/login">Đăng nhập</a>
+    <% } %>
+  </nav>
+</header>

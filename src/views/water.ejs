@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title || 'Theo dõi nước' %></title>
+  <link rel="stylesheet" href="/stylesheets/style.css">
+</head>
+<body>
+  <%- include('components/header') %>
+  <main class="container">
+    <h1>Theo dõi lượng nước uống (Water Tracker)</h1>
+
+    <% if (success) { %>
+      <p class="success"><%= success %></p>
+    <% } %>
+    <% if (error) { %>
+      <p class="error"><%= error %></p>
+    <% } %>
+
+    <form action="/water" method="get" class="water-date-picker" id="water-view-form">
+      <label>
+        Chọn ngày xem:
+        <input
+          type="date"
+          name="date"
+          id="view-date"
+          value="<%= selectedDate %>"
+          max="<%= today %>"
+        >
+      </label>
+      <button type="submit">Xem</button>
+    </form>
+
+    <div class="water-total" id="water-total-box">
+      <% if (selectedDate === today) { %>
+        <strong>Tổng lượng nước hôm nay (<%= formatDate(selectedDate) %>):</strong>
+        <span class="badge-today">Hôm nay</span>
+      <% } else { %>
+        <strong>Tổng lượng nước ngày <%= formatDate(selectedDate) %>:</strong>
+      <% } %>
+      <span class="total-ml"><%= totalMl %> ml</span>
+    </div>
+
+    <form action="/water/add" method="post" class="water-form" id="water-add-form">
+      <h2>Thêm lượng nước</h2>
+      <p class="form-hint">Chọn ngày và nhập lượng nước (có thể thêm cho ngày trước, tối đa hôm nay).</p>
+      <div class="date-field-row">
+        <label>
+          Ngày uống:
+          <input
+            type="date"
+            name="date"
+            id="add-date"
+            value="<%= selectedDate %>"
+            max="<%= today %>"
+            required
+          >
+        </label>
+        <button type="button" class="btn-today" data-target="add-date" data-today="<%= today %>">
+          Hôm nay
+        </button>
+      </div>
+      <label>
+        Lượng nước (ml):
+        <input type="number" name="amount" min="1" step="1" placeholder="Ví dụ: 200" required>
+      </label>
+      <button type="submit">Thêm</button>
+    </form>
+
+    <section class="water-entries">
+      <h2>Danh sách lần uống — <%= formatDate(selectedDate) %></h2>
+      <% if (entries && entries.length > 0) { %>
+        <ul class="entry-list">
+          <% entries.forEach(function(entry) { %>
+            <li class="entry-item">
+              <span class="entry-meta">
+                <%= entry.amountMl %> ml
+                <% if (entry.createdAt) { %>
+                  <small>— <%= formatDateTime(entry.createdAt) %></small>
+                <% } %>
+              </span>
+              <div class="entry-actions">
+                <form action="/water/edit/<%= entry.id %>" method="post" class="entry-edit-form">
+                  <input type="hidden" name="date" value="<%= selectedDate %>">
+                  <input
+                    type="number"
+                    name="amount"
+                    min="1"
+                    step="1"
+                    value="<%= entry.amountMl %>"
+                    required
+                    aria-label="Sửa lượng ml"
+                  >
+                  <button type="submit">Sửa</button>
+                </form>
+                <form
+                  action="/water/delete/<%= entry.id %>"
+                  method="post"
+                  class="entry-delete-form"
+                  data-confirm="Xóa lần uống <%= entry.amountMl %> ml?"
+                >
+                  <input type="hidden" name="date" value="<%= selectedDate %>">
+                  <button type="submit">Xóa</button>
+                </form>
+              </div>
+            </li>
+          <% }); %>
+        </ul>
+      <% } else { %>
+        <p class="empty-hint">Chưa có dữ liệu cho ngày <%= formatDate(selectedDate) %>. Hãy thêm lần uống đầu tiên.</p>
+      <% } %>
+    </section>
+
+    <form
+      action="/water/reset"
+      method="post"
+      class="water-reset"
+      data-confirm="Xóa toàn bộ dữ liệu ngày <%= formatDate(selectedDate) %>?"
+    >
+      <input type="hidden" name="date" value="<%= selectedDate %>">
+      <button type="submit">Xóa toàn bộ ngày <%= formatDate(selectedDate) %></button>
+    </form>
+
+    <section class="water-history">
+      <div class="history-header">
+        <h2>Lịch sử các ngày gần đây</h2>
+        <% if (recentDays && recentDays.length > 0) { %>
+          <form
+            action="/water/history/clear"
+            method="post"
+            class="history-clear-all"
+            data-confirm="Xóa toàn bộ lịch sử uống nước? Hành động này không thể hoàn tác."
+          >
+            <button type="submit">Xóa toàn bộ lịch sử</button>
+          </form>
+        <% } %>
+      </div>
+
+      <form action="/water/history/add" method="post" class="history-add-form">
+        <h3>Thêm ngày vào lịch sử</h3>
+        <div class="history-form-row">
+          <label>
+            Ngày:
+            <input type="date" name="date" value="<%= selectedDate %>" max="<%= today %>" required>
+          </label>
+          <label>
+            Tổng (ml):
+            <input type="number" name="amount" min="1" step="1" placeholder="Ví dụ: 2000" required>
+          </label>
+          <button type="submit">Thêm</button>
+        </div>
+      </form>
+
+      <% if (recentDays && recentDays.length > 0) { %>
+        <ul class="history-list">
+          <% recentDays.forEach(function(day) { %>
+            <li class="history-item">
+              <a href="/water?date=<%= day.date %>" class="history-view-link <%= day.date === selectedDate ? 'is-active' : '' %>">
+                Xem <%= formatDate(day.date) %>
+              </a>
+              <form action="/water/history/edit" method="post" class="history-edit-form">
+                <input type="hidden" name="originalDate" value="<%= day.date %>">
+                <input type="date" name="date" value="<%= day.date %>" max="<%= today %>" required title="Ngày">
+                <input type="number" name="amount" min="1" step="1" value="<%= day.totalMl %>" required title="Tổng ml">
+                <button type="submit">Sửa</button>
+              </form>
+              <form
+                action="/water/history/delete"
+                method="post"
+                class="history-delete-form"
+                data-confirm="Xóa lịch sử ngày <%= formatDate(day.date) %>?"
+              >
+                <input type="hidden" name="date" value="<%= day.date %>">
+                <button type="submit">Xóa</button>
+              </form>
+            </li>
+          <% }); %>
+        </ul>
+      <% } else { %>
+        <p class="empty-hint">Chưa có lịch sử. Dùng form phía trên để thêm ngày mới.</p>
+      <% } %>
+    </section>
+  </main>
+  <script>
+    (function () {
+      var viewDate = document.getElementById('view-date');
+      var addDate = document.getElementById('add-date');
+      if (viewDate && addDate) {
+        viewDate.addEventListener('change', function () {
+          addDate.value = viewDate.value;
+        });
+        addDate.addEventListener('change', function () {
+          viewDate.value = addDate.value;
+        });
+      }
+      document.querySelectorAll('.btn-today').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var targetId = btn.getAttribute('data-target');
+          var todayVal = btn.getAttribute('data-today');
+          var input = targetId ? document.getElementById(targetId) : null;
+          if (input && todayVal) {
+            input.value = todayVal;
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+          }
+        });
+      });
+      document.querySelectorAll('[data-confirm]').forEach(function (el) {
+        el.addEventListener('submit', function (e) {
+          var msg = el.getAttribute('data-confirm');
+          if (!confirm(msg)) e.preventDefault();
+        });
+      });
+    })();
+  </script>
+</body>
+</html>
